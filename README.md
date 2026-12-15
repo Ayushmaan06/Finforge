@@ -17,6 +17,20 @@ Priorities, in order: **correctness → determinism → reproducibility → clar
 | [`docs/server.md`](docs/server.md) · [`docs/dashboard.md`](docs/dashboard.md) | HTTP API and workers · the web UI |
 | [`docs/benchmarks.md`](docs/benchmarks.md) | measured performance and how to reproduce it |
 
+## Screenshots
+
+A completed `ma_cross` run: risk and execution statistics, equity against buy-and-hold, drawdown
+and daily returns, all from one backtest.
+
+![FinForge dashboard screenshot: a completed run with Sharpe, drawdown, VaR and the equity curve against buy-and-hold](docs/media/dashboard-run.png)
+
+Two parameter sets compared, with an in-sample / out-of-sample split:
+
+![FinForge dashboard screenshot: two runs compared side by side with equity and drawdown overlaid](docs/media/dashboard-compare.png)
+
+A 65-second walkthrough of the same flow — configure a backtest, watch it run, inspect it, compare
+it — is in [`docs/media/dashboard-demo.mp4`](docs/media/dashboard-demo.mp4).
+
 ## Try it: the whole stack in one command
 
 Needs only Docker (with Compose v2):
@@ -48,7 +62,7 @@ Linux (WSL2 Ubuntu 24.04 is the primary dev environment), GCC 13+ or Clang 17+, 
 Ninja, and [`uv`](https://docs.astral.sh/uv/) with Python 3.12. The dashboard needs Node.js
 (`frontend/.nvmrc`).
 
-## Quickstart (development)
+## Installation and quickstart (development)
 
 ```bash
 # C++ engine: Debug build with ASan/UBSan, then tests
@@ -126,6 +140,19 @@ cancel, and fetch results and comparisons. See [`docs/server.md`](docs/server.md
 > The service has no authentication: it is a local research tool and listens on 127.0.0.1 only.
 > Do not expose it to a network without an authenticating proxy in front.
 
+## Deployment
+
+There is no hosted instance; you deploy it yourself. `docker compose up --build` is the supported
+deployment: it builds the engine, the API, a worker and the dashboard, and brings up PostgreSQL.
+For anything beyond a single machine, build the two images (`Dockerfile` for the API and worker,
+`frontend/Dockerfile` for the dashboard), point `FINFORGE_DATABASE_URL` at your own PostgreSQL, run
+`finforge server migrate` once, then scale the worker separately from the API.
+
+The compose stack binds to 127.0.0.1 and ships no authentication, so a networked deployment needs
+an authenticating reverse proxy in front of both the API and the dashboard. Set
+`GIT_SHA=$(git rev-parse --short=12 HEAD)` at build time so runs record the commit they came from.
+See [`docs/server.md`](docs/server.md).
+
 ## Dashboard
 
 With Docker, `docker compose up --build` runs it (see "Try it" above). To develop the dashboard
@@ -146,6 +173,14 @@ in-sample / out-of-sample split. See [`docs/dashboard.md`](docs/dashboard.md).
 cmake --workflow --preset release && uv pip install -e .
 python scripts/bench.py          # C++ book and engine, Python backtests and ingest, vs PLAN targets
 ```
+
+![Screen recording of scripts/bench.py running in a terminal and printing the C++ and Python benchmark tables](docs/media/benchmark-terminal.gif)
+
+Above is `--quick`, the one-repetition smoke run on synthetic demo data, on a 13th Gen Core
+i5-13420H under WSL2. The recorded figures use ten repetitions on the same machine: **7.3 M mixed
+order-book operations per second**, p99 add latency of 190 ns, 1 M bars through the C++ no-op
+strategy in 0.52 s and through the Python MA crossover in 16.6 s. Run-to-run variation on this
+laptop is 7-26 %, so treat any single run as an order of magnitude, not a number.
 
 Method, numbers and profiling recipes: [`docs/benchmarks.md`](docs/benchmarks.md).
 
