@@ -318,7 +318,10 @@ export interface components {
     schemas: {
         /** Body_upload_uploads_post */
         Body_upload_uploads_post: {
-            /** File */
+            /**
+             * File
+             * Format: binary
+             */
             file: string;
         };
         /** CancelOut */
