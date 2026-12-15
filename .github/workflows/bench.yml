@@ -19,8 +19,7 @@ jobs:
       - name: Build the engine (release, with benchmarks) and the package
         run: |
           cmake --workflow --preset release
-          uv venv --python 3.12
-          uv pip install -e .
+          uv sync --locked --python 3.12 --no-dev
       - name: Benchmarks on the synthetic demo dataset
         run: .venv/bin/python scripts/bench.py --quick --out bench.json
       - uses: actions/upload-artifact@v7
